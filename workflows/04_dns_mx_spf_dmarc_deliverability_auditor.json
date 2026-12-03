@@ -1,0 +1,174 @@
+{
+  "name": "04 - Cold-Email & Client DNS Deliverability (MX / SPF / DMARC / DKIM) Auditor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "n-trig",
+      "name": "Weekly Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "apifyToken",
+              "value": "PASTE_YOUR_APIFY_TOKEN_HERE",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "domains",
+              "value": "={{ [\"lumagoods.store\",\"shopify.com\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "a3",
+              "name": "alertEmail",
+              "value": "ops@youragency.com",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "n-input",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lunastudio~dns-mx-email-deliverability-auditor/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.apifyToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, maxConcurrency: 10 }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "n-apify",
+      "name": "Run Apify Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const to = $('Set Input').first().json.alertEmail || 'ops@youragency.com';\nconst rows = $input.all().map(i => i.json).filter(r => r.ok && r.deliverabilityScore < 85);\nif (!rows.length) return [];\nconst lines = rows.map(r => `- ${r.domain} (${r.mailProvider}) | Score ${r.deliverabilityScore}/100 (${r.grade}) | Gaps: ${(r.gaps || []).join('; ')}`);\nreturn [{ json: { to, subject: `[Deliverability Alert] ${rows.length} domain(s) need SPF/DMARC/DKIM fixes`, body: `DNS Email Deliverability Report:\\n\\n${lines.join('\\n')}` } }];"
+      },
+      "id": "n-code",
+      "name": "Filter & Format Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "sendTo": "={{ $json.to }}"
+        }
+      },
+      "id": "n-gmail",
+      "name": "Create Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Weekly Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [
+          {
+            "node": "Run Apify Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify Actor": {
+      "main": [
+        [
+          {
+            "node": "Filter & Format Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Format Report": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
