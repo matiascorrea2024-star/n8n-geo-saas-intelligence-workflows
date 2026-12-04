@@ -9,4 +9,5 @@ Production **n8n v1.x** JSON workflows for **AI Search (GEO / `llms.txt`)**, **7
 - **Free Browser-Local SPF/DMARC & `llms.txt` Tools:** https://matiascorrea2024-star.github.io/lumastudio-seo-tools/
 - **All 12 Pay-Per-Event Apify Actors:** https://apify.com/lunastudio
 - **Zero-Dependency Local MCP Server:** https://github.com/matiascorrea2024-star/lumastudio-mcp-suite
+- **Full 6-Workflow SaaS, GEO & Email Deliverability n8n Pack ($29 Instant ZIP):** https://matiascorrea6.gumroad.com/l/rmkkjr
 - **All LumaStudio Agency Automation Packs:** https://matiascorrea6.gumroad.com/
